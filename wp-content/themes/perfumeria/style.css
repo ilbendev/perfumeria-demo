@@ -1,0 +1,24 @@
+/*
+Theme Name: Perfumería Puerto
+Description: Tema hijo de Storefront para la tienda demo.
+Template: storefront
+Version: 1.0.0
+Text Domain: perfumeria
+*/
+:root { --tinta: #2b1f33; --ciruela: #6d2e5b; --arena: #faf6f0; }
+
+body, .site-header, .site-content { background-color: var(--arena); }
+.site-header { border-bottom: 1px solid #e8ddd0; padding-top: 1.5em; }
+.site-title a, h1, h2, h3 { color: var(--tinta); font-family: Georgia, "Times New Roman", serif; }
+a { color: var(--ciruela); }
+.button, button, input[type="submit"], a.button {
+	background-color: var(--ciruela); color: #fff; border-radius: 4px;
+}
+.button:hover, button:hover, input[type="submit"]:hover, a.button:hover {
+	background-color: var(--tinta); color: #fff;
+}
+.content-area { width: 100% !important; margin-right: 0 !important; }
+.home .entry-header { display: none; }
+.portada { background: var(--tinta); color: #fff; border-radius: 8px; padding: 3em 1.5em; text-align: center; margin-bottom: 2.5em; }
+.portada h1 { color: #fff; }
+ul.products li.product img { border-radius: 8px; }

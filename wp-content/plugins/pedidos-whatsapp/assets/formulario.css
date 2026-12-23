@@ -1,0 +1,7 @@
+.pw-pedido { max-width: 34em; margin: 0 auto; }
+.pw-formulario label { display: block; }
+.pw-formulario input:not([type="checkbox"]), .pw-formulario select, .pw-formulario textarea { width: 100%; box-sizing: border-box; }
+.pw-formulario input[type="checkbox"] { margin-right: .4em; }
+.pw-trampa { position: absolute; left: -9999px; }
+.pw-resultado:not(:empty) { border-left: 4px solid #2e7d4f; background: #fff; padding: 1em; margin-bottom: 1.5em; }
+.pw-resultado.pw-error { border-left-color: #b3261e; }
