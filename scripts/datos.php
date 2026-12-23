@@ -31,52 +31,21 @@ foreach ( array( 'hello-world', 'hola-mundo', 'sample-page', 'pagina-ejemplo' ) 
 	}
 }
 
-/** Dibuja la imagen de un frasco y la añade a la biblioteca de medios. */
-function perfumeria_imagen( $nombre, $slug, $color, $forma ) {
-	$lado = 1600;
-	$img  = imagecreatetruecolor( $lado, $lado );
-	list( $r, $g, $b ) = $color;
-	$claro = function ( $mezcla ) use ( $img, $r, $g, $b ) {
-		return imagecolorallocate( $img, (int) ( $r + ( 255 - $r ) * $mezcla ), (int) ( $g + ( 255 - $g ) * $mezcla ), (int) ( $b + ( 255 - $b ) * $mezcla ) );
-	};
-	imagefill( $img, 0, 0, $claro( 0.86 ) );
-	imagefilledellipse( $img, 800, 1330, 800, 110, $claro( 0.68 ) );
-	$vidrio = $claro( 0.12 );
-	$tapon  = imagecolorallocate( $img, 43, 31, 51 );
-	$brillo = $claro( 0.45 );
-	$blanco = imagecolorallocate( $img, 255, 252, 247 );
-	switch ( $forma % 3 ) {
-		case 0: // Frasco cuadrado.
-			imagefilledrectangle( $img, 500, 560, 1100, 1320, $vidrio );
-			imagefilledrectangle( $img, 545, 610, 590, 1270, $brillo );
-			break;
-		case 1: // Frasco redondo.
-			imagefilledellipse( $img, 800, 920, 800, 800, $vidrio );
-			imagefilledellipse( $img, 590, 800, 90, 240, $brillo );
-			break;
-		default: // Frasco alto.
-			imagefilledrectangle( $img, 590, 500, 1010, 1320, $vidrio );
-			imagefilledellipse( $img, 800, 500, 420, 120, $vidrio );
-			imagefilledrectangle( $img, 630, 560, 670, 1270, $brillo );
+/** Añade a la biblioteca la imagen de un producto, o la reutiliza si no ha cambiado. */
+function perfumeria_imagen( $nombre, $sku ) {
+	$origen  = __DIR__ . '/imagenes/' . strtolower( $sku ) . '.jpg';
+	$huella  = md5_file( $origen );
+	$previas = get_posts( array( 'post_type' => 'attachment', 'meta_key' => '_perfumeria_huella', 'meta_value' => $huella, 'fields' => 'ids' ) );
+	if ( $previas ) {
+		return $previas[0];
 	}
-	imagefilledrectangle( $img, 730, 420, 870, 540, $claro( 0.55 ) );
-	imagefilledrectangle( $img, 675, 250, 925, 430, $tapon );
-	imagefilledrectangle( $img, 630, 860, 970, 1060, $blanco );
-	imagefilledrectangle( $img, 690, 925, 910, 940, $tapon );
-	imagefilledrectangle( $img, 730, 975, 870, 983, $tapon );
-
-	// Reducir a la mitad suaviza los bordes.
-	$final = imagescale( $img, 800, 800, IMG_BICUBIC );
 	$subidas = wp_upload_dir();
-	$ruta    = $subidas['path'] . '/' . $slug . '.png';
-	imagepng( $final, $ruta );
-
-	$id = wp_insert_attachment(
-		array( 'post_title' => $nombre, 'post_mime_type' => 'image/png', 'post_status' => 'inherit' ),
-		$ruta
-	);
+	$ruta    = $subidas['path'] . '/' . wp_unique_filename( $subidas['path'], sanitize_title( $nombre ) . '.jpg' );
+	copy( $origen, $ruta );
+	$id = wp_insert_attachment( array( 'post_title' => $nombre, 'post_mime_type' => 'image/jpeg', 'post_status' => 'inherit' ), $ruta );
 	wp_update_attachment_metadata( $id, wp_generate_attachment_metadata( $id, $ruta ) );
-	update_post_meta( $id, '_wp_attachment_image_alt', 'Frasco de ' . $nombre );
+	update_post_meta( $id, '_wp_attachment_image_alt', $nombre );
+	update_post_meta( $id, '_perfumeria_huella', $huella );
 	return $id;
 }
 
@@ -95,37 +64,43 @@ foreach ( $categorias as $nombre => $descripcion ) {
 	$ids_categoria[ $nombre ] = (int) $termino['term_id'];
 }
 
-// SKU, nombre, categoría, precio, stock, color, descripción.
+// SKU, nombre, categoría, precio, stock, descripción corta, descripción. El orden es el de la tienda.
 $productos = array(
-	array( 'BP-01', 'Azahar de la Bahía 50 ml', 'Perfumes de mujer', 29.95, 14, array( 214, 122, 90 ), 'Eau de parfum floral con azahar, neroli y un fondo de almizcle blanco.' ),
-	array( 'BP-02', 'Jazmín de Bolnuevo 100 ml', 'Perfumes de mujer', 39.50, 9, array( 150, 110, 170 ), 'Jazmín y pera sobre una base suave de sándalo.' ),
-	array( 'BP-03', 'Rosa de Sal 50 ml', 'Perfumes de mujer', 27.90, 12, array( 200, 90, 120 ), 'Rosa fresca con un toque salino y pimienta rosa.' ),
-	array( 'BP-04', 'Cabo Tiñoso 100 ml', 'Perfumes de hombre', 36.00, 11, array( 40, 105, 140 ), 'Aroma marino con bergamota, salvia y cedro.' ),
-	array( 'BP-05', 'Levante Intenso 50 ml', 'Perfumes de hombre', 32.50, 7, array( 110, 85, 60 ), 'Notas amaderadas de vetiver, cuero y especias.' ),
-	array( 'BP-06', 'Faro Azul 100 ml', 'Perfumes de hombre', 34.95, 10, array( 45, 70, 130 ), 'Cítricos y lavanda para el día a día.' ),
-	array( 'BP-07', 'Crema hidratante de aloe 200 ml', 'Cosmética', 14.90, 25, array( 80, 140, 95 ), 'Hidratación ligera para después del sol.' ),
-	array( 'BP-08', 'Sérum facial de vitamina C 30 ml', 'Cosmética', 18.75, 16, array( 225, 150, 40 ), 'Aporta luminosidad y unifica el tono.' ),
-	array( 'BP-09', 'Protector solar facial SPF 50 50 ml', 'Cosmética', 16.50, 30, array( 230, 175, 60 ), 'Textura fluida que no deja marca blanca.' ),
-	array( 'BP-10', 'Estuche Atardecer', 'Regalos', 45.00, 6, array( 180, 75, 70 ), 'Perfume de 50 ml y crema corporal en caja de regalo.' ),
-	array( 'BP-11', 'Set de miniaturas Puerto', 'Regalos', 24.00, 8, array( 60, 135, 140 ), 'Cuatro miniaturas de 10 ml para probar o viajar.' ),
+	array( 'BP-01', 'Salitre Dorado 50 ml', 'Perfumes de mujer', 34.95, 14, 'Azahar, sal marina y ámbar.', 'Salida de azahar y mandarina, corazón salino y fondo de ámbar. Cálido y luminoso, como la última hora de playa.' ),
+	array( 'BP-04', 'Noche de Cabo 100 ml', 'Perfumes de hombre', 36.00, 11, 'Bergamota, salvia y cedro.', 'Salida de bergamota, corazón de salvia y fondo de cedro. Un aroma marino y sereno.' ),
+	array( 'BP-02', 'Marea Lila 100 ml', 'Perfumes de mujer', 42.50, 9, 'Lavanda, pera y sándalo.', 'Salida de pera, corazón de lavanda y fondo de sándalo. Suave y envolvente.' ),
+	array( 'BP-05', 'Ámbar Errante 50 ml', 'Perfumes de hombre', 39.90, 7, 'Vetiver, cuero y especias.', 'Salida especiada, corazón de cuero y fondo de vetiver. Para la noche.' ),
+	array( 'BP-03', 'Coral de Poniente 50 ml', 'Perfumes de mujer', 29.90, 12, 'Rosa, pimienta rosa y almizcle.', 'Salida de pimienta rosa, corazón de rosa y fondo de almizcle. Alegre y fresco.' ),
+	array( 'BP-06', 'Bruma Índigo 100 ml', 'Perfumes de hombre', 34.95, 10, 'Pomelo, lavanda y madera flotante.', 'Salida de pomelo, corazón de lavanda y fondo de maderas claras. Para el día a día.' ),
+	array( 'BP-12', 'Nácar de Orilla 50 ml', 'Perfumes de mujer', 31.50, 13, 'Peonía, coco y vainilla.', 'Salida de peonía, corazón de coco y fondo de vainilla. Dulce sin empalagar.' ),
+	array( 'BP-10', 'Cofre Siroco', 'Regalos', 45.00, 6, 'Perfume y crema en caja de regalo.', 'Perfume de 50 ml y crema corporal, presentados en un cofre listo para regalar.' ),
+	array( 'BP-11', 'Cofre Cuatro Mareas', 'Regalos', 26.00, 8, 'Cuatro miniaturas de 10 ml.', 'Cuatro miniaturas de 10 ml para probar o llevar de viaje.' ),
+	array( 'BP-07', 'Crema Aloe Calma 200 ml', 'Cosmética', 14.90, 25, 'Hidratación ligera con aloe.', 'Crema corporal ligera para después del sol.' ),
+	array( 'BP-08', 'Sérum Luz de Salina 30 ml', 'Cosmética', 18.75, 16, 'Vitamina C para dar luminosidad.', 'Sérum facial con vitamina C que aporta luminosidad y unifica el tono.' ),
+	array( 'BP-09', 'Protector Sombra Clara SPF 50', 'Cosmética', 16.50, 30, 'Protección solar facial fluida.', 'Protector solar facial de textura fluida que no deja marca blanca.' ),
 );
 foreach ( $productos as $indice => $datos ) {
-	list( $sku, $nombre, $categoria, $precio, $stock, $color, $texto ) = $datos;
-	if ( wc_get_product_id_by_sku( $sku ) ) {
-		continue;
-	}
-	$producto = new WC_Product_Simple();
+	list( $sku, $nombre, $categoria, $precio, $stock, $resumen, $texto ) = $datos;
+	$producto = new WC_Product_Simple( wc_get_product_id_by_sku( $sku ) );
 	$producto->set_sku( $sku );
 	$producto->set_name( $nombre );
+	$producto->set_slug( sanitize_title( $nombre ) );
 	$producto->set_regular_price( (string) $precio );
 	$producto->set_manage_stock( true );
 	$producto->set_stock_quantity( $stock );
 	$producto->set_category_ids( array( $ids_categoria[ $categoria ] ) );
-	$producto->set_short_description( $texto );
+	$producto->set_short_description( $resumen );
 	$producto->set_description( $texto );
-	$producto->set_image_id( perfumeria_imagen( $nombre, strtolower( $sku ), $color, $indice ) );
+	$producto->set_menu_order( $indice );
+	$producto->set_image_id( perfumeria_imagen( $nombre, $sku ) );
 	$producto->save();
 }
+
+// Cada categoría usa la foto de uno de sus productos.
+foreach ( array( 'Perfumes de mujer' => 'BP-02', 'Perfumes de hombre' => 'BP-04', 'Cosmética' => 'BP-08', 'Regalos' => 'BP-11' ) as $categoria => $sku ) {
+	update_term_meta( $ids_categoria[ $categoria ], 'thumbnail_id', get_post_thumbnail_id( wc_get_product_id_by_sku( $sku ) ) );
+}
+update_option( 'woocommerce_permalinks', array_merge( (array) get_option( 'woocommerce_permalinks', array() ), array( 'product_base' => '/producto', 'category_base' => 'categoria' ) ) );
 
 /** Crea la página si no existe y devuelve su ID. */
 function perfumeria_pagina( $slug, $titulo, $contenido, $resumen ) {
@@ -145,8 +120,15 @@ function perfumeria_pagina( $slug, $titulo, $contenido, $resumen ) {
 }
 add_post_type_support( 'page', 'excerpt' );
 
-$portada = '<div class="portada"><h1>Perfumería Brisa del Puerto</h1><p>Elige tu aroma y haz el pedido por WhatsApp. Recogida en Puerto de Mazarrón.</p><p><a class="button" href="/pedido/">Hacer un pedido</a></p></div>'
-	. "\n\n<h2>Novedades</h2>\n\n[products limit=\"8\" columns=\"4\" orderby=\"menu_order\"]";
+$portada = implode( "\n\n", array(
+	'<section class="portada"><div class="portada-texto"><p class="antetitulo">Puerto de Mazarrón</p><h1>Aromas que saben a mar</h1><p>Perfumes propios inspirados en la costa. Elige el tuyo y pídelo por WhatsApp.</p><p class="portada-botones"><a class="button boton-claro" href="/tienda/">Ver la colección</a><a class="button boton-borde" href="/pedido/">Hacer un pedido</a></p></div></section>',
+	'<ul class="pasos"><li><strong>1. Elige</strong><span>Mira la colección y escoge tu aroma.</span></li><li><strong>2. Pide</strong><span>Rellena el formulario y envía el WhatsApp.</span></li><li><strong>3. Recoge</strong><span>Pásate por la tienda y paga allí.</span></li></ul>',
+	'<h2 class="titulo-seccion">Explora por categoría</h2>',
+	'[product_categories columns="4" hide_empty="1"]',
+	'<h2 class="titulo-seccion">La colección</h2>',
+	'[products limit="8" columns="4" orderby="menu_order" order="ASC"]',
+	'<section class="llamada"><h2>¿Buscas un regalo?</h2><p>Nuestros cofres salen envueltos y listos para entregar.</p><p><a class="button boton-claro" href="/categoria/regalos/">Ver regalos</a></p></section>',
+) );
 
 $paginas = array(
 	'inicio'        => array( 'Inicio', $portada, 'Perfumería en Puerto de Mazarrón: perfumes, cosmética y regalos con pedido por WhatsApp.' ),

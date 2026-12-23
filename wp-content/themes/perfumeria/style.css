@@ -2,23 +2,85 @@
 Theme Name: Perfumería Puerto
 Description: Tema hijo de Storefront para la tienda demo.
 Template: storefront
-Version: 1.0.0
+Version: 2.0.0
 Text Domain: perfumeria
 */
-:root { --tinta: #2b1f33; --ciruela: #6d2e5b; --arena: #faf6f0; }
+:root {
+	--tinta: #2b1f33; --ciruela: #6d2e5b; --oro: #b88a3e; --arena: #faf6f0; --linea: #eadfd1;
+	--serif: "Palatino Linotype", Palatino, Georgia, serif;
+}
 
-body, .site-header, .site-content { background-color: var(--arena); }
-.site-header { border-bottom: 1px solid #e8ddd0; padding-top: 1.5em; }
-.site-title a, h1, h2, h3 { color: var(--tinta); font-family: Georgia, "Times New Roman", serif; }
+body, .site-content { background-color: var(--arena); }
+h1, h2, h3, .site-title a { color: var(--tinta); font-family: var(--serif); font-weight: 400; }
 a { color: var(--ciruela); }
-.button, button, input[type="submit"], a.button {
-	background-color: var(--ciruela); color: #fff; border-radius: 4px;
+
+/* Cabecera */
+.franja { margin: 0; padding: .55em 1em; background: var(--tinta); color: #f4e9da; font-size: .8rem; letter-spacing: .08em; text-align: center; }
+.site-header { background: #fff; border-bottom: 1px solid var(--linea); padding-top: 1.6em; margin-bottom: 2em; }
+.site-header .site-branding { float: none !important; width: 100% !important; margin: 0 0 .4em; text-align: center; }
+.site-header .site-title { font-size: 2rem; letter-spacing: .02em; }
+.site-description { display: block !important; font-size: .75rem; letter-spacing: .16em; text-transform: uppercase; color: var(--oro); }
+.storefront-primary-navigation { background: transparent; }
+@media (min-width: 768px) {
+	.storefront-primary-navigation .col-full, .main-navigation { text-align: center; }
+	.main-navigation { float: none !important; width: 100% !important; }
+	.main-navigation ul.menu, .main-navigation div.menu > ul { display: inline-block; float: none; }
+	.main-navigation ul li a { padding: 1em .9em; text-transform: uppercase; font-size: .78rem; letter-spacing: .1em; }
+	.main-navigation ul li.current-menu-item > a { box-shadow: inset 0 -2px 0 var(--oro); color: var(--ciruela); }
 }
-.button:hover, button:hover, input[type="submit"]:hover, a.button:hover {
-	background-color: var(--tinta); color: #fff;
+
+/* Botones */
+.button, button, input[type="submit"], a.button, .added_to_cart {
+	background-color: var(--ciruela); color: #fff; border-radius: 999px; padding: .7em 1.6em; font-weight: 600; transition: background-color .2s, transform .2s;
 }
+.button:hover, button:hover, input[type="submit"]:hover, a.button:hover { background-color: var(--tinta); color: #fff; transform: translateY(-1px); }
+.menu-toggle, .menu-toggle:hover { background: transparent; color: var(--tinta); transform: none; }
+
 .content-area { width: 100% !important; margin-right: 0 !important; }
 .home .entry-header { display: none; }
-.portada { background: var(--tinta); color: #fff; border-radius: 8px; padding: 3em 1.5em; text-align: center; margin-bottom: 2.5em; }
-.portada h1 { color: #fff; }
-ul.products li.product img { border-radius: 8px; }
+
+/* Portada */
+.portada { background: #2b1f33 url(img/portada.jpg) right center / cover no-repeat; border-radius: 18px; min-height: 480px; display: flex; align-items: center; margin-bottom: 2em; }
+.portada-texto { max-width: 26em; padding: 2.5em 3em; color: #f4e9da; }
+.portada h1 { color: #fff; font-size: 3rem; line-height: 1.1; margin-bottom: .4em; }
+.antetitulo { color: #e0bd78; text-transform: uppercase; letter-spacing: .22em; font-size: .75rem; margin-bottom: .8em; }
+.portada-botones { display: flex; flex-wrap: wrap; gap: .7em; margin: 0; }
+a.button.boton-claro { background: #f4e9da; color: var(--tinta); }
+a.button.boton-borde { background: transparent; color: #f4e9da; box-shadow: inset 0 0 0 1px #f4e9da; }
+a.button.boton-claro:hover, a.button.boton-borde:hover { background: var(--oro); color: #fff; box-shadow: none; }
+
+.pasos { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: 1em; list-style: none; margin: 0 0 3em; }
+.pasos li { background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 1.2em 1.4em; }
+.pasos strong { display: block; font-family: var(--serif); font-size: 1.15rem; color: var(--ciruela); }
+.titulo-seccion { text-align: center; margin-bottom: 1.2em; }
+.titulo-seccion::after { content: ""; display: block; width: 56px; height: 2px; background: var(--oro); margin: .6em auto 0; }
+.llamada { background: var(--tinta); color: #f4e9da; border-radius: 18px; padding: 3em 1.5em; text-align: center; }
+.llamada h2 { color: #fff; }
+.llamada p:last-child { margin: 0; }
+
+/* Tarjetas de producto y categoría */
+ul.products li.product { background: #fff; border: 1px solid var(--linea); border-radius: 16px; overflow: hidden; padding-bottom: 1.4em; transition: transform .25s, box-shadow .25s; }
+ul.products li.product:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(43, 31, 51, .12); }
+ul.products li.product img { width: 100%; margin: 0 0 .9em; }
+ul.products li.product .woocommerce-loop-product__title,
+ul.products li.product-category h2 { font-family: var(--serif); font-size: 1.12rem; padding: 0 .7em; }
+ul.products li.product-category { padding-bottom: .4em; }
+ul.products li.product .price { color: var(--tinta); font-weight: 700; font-size: 1.05rem; }
+.categoria { display: block; color: var(--oro); text-transform: uppercase; letter-spacing: .14em; font-size: .66rem; }
+.notas { display: block; color: #776b75; font-size: .82rem; padding: 0 1em; margin-bottom: .6em; }
+
+/* Ficha de producto y páginas */
+.single-product div.product .woocommerce-product-gallery img { border-radius: 18px; }
+.single-product div.product .price { font-size: 1.7rem; color: var(--ciruela); }
+.single-product .woocommerce-tabs, .woocommerce-product-gallery__trigger { clear: both; }
+.page:not(.home) .entry-title, .woocommerce-products-header__title { text-align: center; }
+
+/* Pie */
+.site-footer { background: var(--tinta); color: #cfc3d3; margin-top: 3em; text-align: center; }
+.site-footer a:not(.button) { color: #e0bd78; }
+
+@media (max-width: 767px) {
+	.portada { display: block; min-height: 0; padding-top: 62%; background-size: auto 62vw; background-position: 82% 0; }
+	.portada-texto { padding: 1.4em 1.6em 1.8em; }
+	.portada h1 { font-size: 2.1rem; }
+}

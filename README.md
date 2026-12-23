@@ -6,7 +6,7 @@ Tienda de demostración de una perfumería de Puerto de Mazarrón, hecha con Wor
 
 ## Qué incluye
 
-- Tienda con 11 productos, 4 categorías, control de stock y páginas básicas.
+- Tienda con 12 productos inventados con imágenes propias, 4 categorías, control de stock y páginas básicas.
 - Tema hijo de Storefront, adaptable a móvil, con meta descripciones.
 - Plugin `pedidos-whatsapp`:
   - Crea su propia tabla en MySQL al activarse.
@@ -47,6 +47,10 @@ Necesitas Docker con Compose.
 La tienda queda en http://localhost:8080 y el panel en http://localhost:8080/wp-admin, con el usuario y la clave de `.env`.
 
 Para parar: `docker compose down`. Para borrar también los datos: `docker compose down -v`.
+
+## Imágenes
+
+Las fotos de producto y la portada son dibujos propios. Se regeneran con `node scripts/generar-imagenes.mjs` (necesita Edge o Chrome).
 
 ## Pruebas
 

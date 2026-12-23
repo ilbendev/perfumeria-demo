@@ -1,7 +1,18 @@
-.pw-pedido { max-width: 34em; margin: 0 auto; }
-.pw-formulario label { display: block; }
-.pw-formulario input:not([type="checkbox"]), .pw-formulario select, .pw-formulario textarea { width: 100%; box-sizing: border-box; }
+.pw-pedido { max-width: 42em; margin: 0 auto; }
+.pw-formulario { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.2em; background: #fff; border: 1px solid #eadfd1; border-radius: 18px; padding: 2em; box-shadow: 0 14px 30px rgba(43, 31, 51, .08); }
+.pw-formulario p { grid-column: 1 / -1; }
+.pw-formulario p:nth-of-type(1), .pw-formulario p:nth-of-type(2) { grid-column: auto; }
+.pw-formulario label { display: block; font-weight: 600; margin-bottom: .3em; }
+.pw-formulario input:not([type="checkbox"]), .pw-formulario select, .pw-formulario textarea {
+	width: 100%; box-sizing: border-box; padding: .7em .9em; border: 1px solid #dccfc0; border-radius: 10px; background: #fdfbf8; box-shadow: none;
+}
 .pw-formulario input[type="checkbox"] { margin-right: .4em; }
-.pw-trampa { position: absolute; left: -9999px; }
-.pw-resultado:not(:empty) { border-left: 4px solid #2e7d4f; background: #fff; padding: 1em; margin-bottom: 1.5em; }
+.pw-formulario button { width: 100%; }
+.pw-formulario input[name="privacidad"] + a, .pw-formulario label:has(input[type="checkbox"]) { font-weight: 400; }
+.pw-formulario .pw-trampa { position: absolute; left: -9999px; }
+.pw-resultado:has(p) { border-left: 4px solid #2e7d4f; border-radius: 10px; background: #fff; padding: 1.2em; margin-bottom: 1.5em; }
 .pw-resultado.pw-error { border-left-color: #b3261e; }
+@media (max-width: 600px) {
+	.pw-formulario { grid-template-columns: 1fr; padding: 1.2em; }
+	.pw-formulario p:nth-of-type(n) { grid-column: 1; }
+}
