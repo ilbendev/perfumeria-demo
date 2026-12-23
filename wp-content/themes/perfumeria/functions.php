@@ -19,7 +19,7 @@ add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
 add_action( 'wp_enqueue_scripts', function () {
 	$version = wp_get_theme()->get( 'Version' );
 	wp_enqueue_style( 'perfumeria', get_stylesheet_uri(), array(), $version );
-	wp_enqueue_script( 'perfumeria', get_theme_file_uri( 'assets/tienda.js' ), array(), $version, true );
+	wp_enqueue_script( 'perfumeria', get_theme_file_uri( 'assets/tienda.js' ), is_cart() ? array( 'jquery' ) : array(), $version, true );
 	wp_localize_script( 'perfumeria', 'perfumeria', array(
 		'url'   => admin_url( 'admin-ajax.php' ),
 		'nonce' => wp_create_nonce( 'pw_carrito' ),

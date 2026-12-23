@@ -125,6 +125,9 @@
 	document.addEventListener('keydown', (e) => e.key === 'Escape' && cerrar());
 	document.addEventListener('pw:carrito-cambiado', () => pedir('ver'));
 	pedir('ver');
+	// La página del carrito cambia sin recargar, y al volver atrás el navegador reutiliza la anterior.
+	window.jQuery?.(document.body).on('updated_wc_div wc_cart_emptied', () => pedir('ver'));
+	addEventListener('pageshow', (e) => e.persisted && pedir('ver'));
 
 	/* Cabecera y menú */
 	const cabecera = $('.cabecera');
