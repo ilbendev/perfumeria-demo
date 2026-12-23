@@ -96,6 +96,23 @@ foreach ( $productos as $indice => $datos ) {
 	$producto->save();
 }
 
+// Pirámide olfativa y color de cada perfume.
+$notas = array(
+	'BP-01' => array( 'Azahar y mandarina', 'Sal marina y neroli', 'Ámbar y almizcle blanco', '#e39a45' ),
+	'BP-04' => array( 'Bergamota y limón', 'Salvia y notas marinas', 'Cedro y musgo', '#2f7fae' ),
+	'BP-02' => array( 'Pera y grosella', 'Lavanda e iris', 'Sándalo y vainilla', '#9a6cbc' ),
+	'BP-05' => array( 'Pimienta y cardamomo', 'Cuero y canela', 'Vetiver y ámbar', '#b06c35' ),
+	'BP-03' => array( 'Pimienta rosa', 'Rosa y geranio', 'Almizcle y madera', '#dc6a66' ),
+	'BP-06' => array( 'Pomelo y menta', 'Lavanda y romero', 'Maderas claras', '#5965c0' ),
+	'BP-12' => array( 'Peonía y lichi', 'Coco y jazmín', 'Vainilla y haba tonka', '#d98ca4' ),
+);
+foreach ( $notas as $sku => $n ) {
+	$id = wc_get_product_id_by_sku( $sku );
+	foreach ( array( '_pw_salida', '_pw_corazon', '_pw_fondo', '_pw_color' ) as $i => $clave ) {
+		update_post_meta( $id, $clave, $n[ $i ] );
+	}
+}
+
 // Cada categoría usa la foto de uno de sus productos.
 foreach ( array( 'Perfumes de mujer' => 'BP-02', 'Perfumes de hombre' => 'BP-04', 'Cosmética' => 'BP-08', 'Regalos' => 'BP-11' ) as $categoria => $sku ) {
 	update_term_meta( $ids_categoria[ $categoria ], 'thumbnail_id', get_post_thumbnail_id( wc_get_product_id_by_sku( $sku ) ) );
@@ -120,19 +137,10 @@ function perfumeria_pagina( $slug, $titulo, $contenido, $resumen ) {
 }
 add_post_type_support( 'page', 'excerpt' );
 
-$portada = implode( "\n\n", array(
-	'<section class="portada"><div class="portada-texto"><p class="antetitulo">Puerto de Mazarrón</p><h1>Aromas que saben a mar</h1><p>Perfumes propios inspirados en la costa. Elige el tuyo y pídelo por WhatsApp.</p><p class="portada-botones"><a class="button boton-claro" href="/tienda/">Ver la colección</a><a class="button boton-borde" href="/pedido/">Hacer un pedido</a></p></div></section>',
-	'<ul class="pasos"><li><strong>1. Elige</strong><span>Mira la colección y escoge tu aroma.</span></li><li><strong>2. Pide</strong><span>Rellena el formulario y envía el WhatsApp.</span></li><li><strong>3. Recoge</strong><span>Pásate por la tienda y paga allí.</span></li></ul>',
-	'<h2 class="titulo-seccion">Explora por categoría</h2>',
-	'[product_categories columns="4" hide_empty="1"]',
-	'<h2 class="titulo-seccion">La colección</h2>',
-	'[products limit="8" columns="4" orderby="menu_order" order="ASC"]',
-	'<section class="llamada"><h2>¿Buscas un regalo?</h2><p>Nuestros cofres salen envueltos y listos para entregar.</p><p><a class="button boton-claro" href="/categoria/regalos/">Ver regalos</a></p></section>',
-) );
-
 $paginas = array(
-	'inicio'        => array( 'Inicio', $portada, 'Perfumería en Puerto de Mazarrón: perfumes, cosmética y regalos con pedido por WhatsApp.' ),
+	'inicio'        => array( 'Inicio', '', 'Perfumería en Puerto de Mazarrón: perfumes, cosmética y regalos con pedido por WhatsApp.' ),
 	'pedido'        => array( 'Hacer un pedido', '[pedido_whatsapp]', 'Pide tus perfumes y cosméticos por WhatsApp y recógelos en Puerto de Mazarrón.' ),
+	'carrito'        => array( 'Carrito', '[woocommerce_cart]', 'Revisa tu carrito antes de hacer el pedido.' ),
 	'sobre-nosotros' => array( 'Sobre nosotros', '<p>Brisa del Puerto es una perfumería ficticia creada como proyecto de demostración. Está ambientada en Puerto de Mazarrón (Murcia).</p>', 'Conoce Brisa del Puerto, la perfumería de demostración de Puerto de Mazarrón.' ),
 	'contacto'      => array( 'Contacto', '<p>Puerto de Mazarrón, Murcia.<br>Correo: hola@example.com</p><p>Horario: de lunes a sábado, de 10:00 a 14:00 y de 17:00 a 20:30.</p>', 'Dirección, correo y horario de la perfumería Brisa del Puerto.' ),
 	'envios'        => array( 'Recogida y envíos', '<p>Confirmamos cada pedido por WhatsApp. Puedes recogerlo en tienda y pagar al recogerlo.</p>', 'Cómo recoger y pagar tu pedido en la perfumería.' ),
@@ -143,13 +151,14 @@ foreach ( $paginas as $slug => $p ) {
 	$ids_pagina[ $slug ] = perfumeria_pagina( $slug, $p[0], $p[1], $p[2] );
 }
 update_option( 'show_on_front', 'page' );
+update_option( 'woocommerce_cart_page_id', $ids_pagina['carrito'] );
 update_option( 'page_on_front', $ids_pagina['inicio'] );
 update_option( 'wp_page_for_privacy_policy', $ids_pagina['privacidad'] );
 
 // WooCommerce crea su página de tienda en inglés antes de tener el idioma.
 wp_update_post( array( "ID" => wc_get_page_id( "shop" ), "post_title" => "Tienda", "post_name" => "tienda", "post_excerpt" => "Perfumes, cosmética y regalos disponibles en Brisa del Puerto." ) );
 
-// Sin carrito no hacen falta estas páginas.
+// Sobran las páginas que crea WooCommerce y no se usan.
 foreach ( array( 'cart', 'checkout', 'my-account', 'refund_returns', 'privacy-policy' ) as $slug ) {
 	$sobra = get_page_by_path( $slug );
 	if ( $sobra ) {

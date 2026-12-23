@@ -12,10 +12,6 @@ if ! wp core is-installed; then
 fi
 
 wp language core install es_ES --activate
-# El tema va antes que WooCommerce: justo después de activarlo, alguna orden no hace nada.
-[ -f wp-content/themes/storefront/style.css ] || wp theme install storefront --force
-[ -f wp-content/themes/storefront/style.css ] || { echo "No se ha podido instalar Storefront" >&2; exit 1; }
-wp language theme install storefront es_ES
 wp theme activate perfumeria
 wp plugin is-installed woocommerce || wp plugin install woocommerce
 wp plugin activate woocommerce

@@ -6,20 +6,25 @@ Tienda de demostración de una perfumería de Puerto de Mazarrón, hecha con Wor
 
 ## Qué incluye
 
-- Tienda con 12 productos inventados con imágenes propias, 4 categorías, control de stock y páginas básicas.
-- Tema hijo de Storefront, adaptable a móvil, con meta descripciones.
+- Tema propio, sin constructor ni librerías: portada animada, selector de fragancias con pirámide olfativa, tarjetas con efecto 3D, filtros y diseño adaptable.
+- Carrito de WooCommerce con panel lateral en JavaScript.
+- 12 productos inventados con imágenes propias, 4 categorías y control de stock.
 - Plugin `pedidos-whatsapp`:
-  - Crea su propia tabla en MySQL al activarse.
-  - Formulario de pedido con el shortcode `[pedido_whatsapp]`, validado y enviado con JavaScript (también funciona sin él).
-  - Guarda el pedido y prepara el mensaje de WhatsApp.
+  - Crea en MySQL una tabla de pedidos y otra con sus líneas.
+  - Convierte el carrito en un pedido y prepara el mensaje de WhatsApp.
   - Panel de administración con los estados pendiente, confirmado y cancelado.
+  - El pedido también funciona sin JavaScript.
 - Instalación automática con Docker y pruebas de extremo a extremo.
 
 **Tecnologías:** WordPress, WooCommerce, PHP, MySQL, JavaScript, CSS y Docker.
 
 ## Capturas
 
-| Tienda | Formulario de pedido |
+| Pirámide olfativa | Carrito |
+|---|---|
+| <img src="docs/capturas/esencia.png" alt="Portada completa" width="420"> | ![Carrito](docs/capturas/carrito.png) |
+
+| Tienda | Pedido |
 |---|---|
 | ![Tienda](docs/capturas/tienda.png) | ![Pedido](docs/capturas/pedido.png) |
 
@@ -60,7 +65,7 @@ bash tests/smoke.sh
 
 En Windows hay que ejecutarlo desde Git Bash.
 
-Comprueban el alta de un pedido, el rechazo de datos no válidos, el nonce, los permisos y el escapado en el panel.
+Comprueban el carrito, el alta de un pedido con varias líneas, el rechazo de datos no válidos, el nonce, los permisos y el escapado en el panel.
 
 ## Seguridad
 
@@ -68,12 +73,11 @@ Comprueban el alta de un pedido, el rechazo de datos no válidos, el nonce, los 
 - Saneado de las entradas y escapado de las salidas.
 - Consultas preparadas con `$wpdb`.
 - El panel solo es accesible con permisos de administrador.
-- El precio se calcula en el servidor a partir del catálogo.
+- Las líneas y los precios del pedido salen del carrito del servidor, no del formulario.
 - Campo trampa contra envíos automáticos.
 
 ## Limitaciones
 
 - El aviso es un enlace `wa.me`: el cliente tiene que pulsar enviar. El envío automático requiere la API de WhatsApp Business.
 - Confirmar un pedido no descuenta stock.
-- Cada pedido admite un solo producto.
 - Es un entorno local de demostración, no preparado para producción.

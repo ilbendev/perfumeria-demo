@@ -40,13 +40,16 @@ export async function abrirNavegador() {
 	return {
 		tamano: (width, height) => cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 }),
 		js: (expression) => cdp('Runtime.evaluate', { expression, awaitPromise: true }),
+		transparente: () => cdp('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } }),
+		// Sin animaciones, para que las capturas no salgan a medias.
+		sinMovimiento: () => cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }),
 		cargar: async (url, ms = 800) => {
 			await cdp('Page.navigate', { url });
 			await espera(ms);
 		},
 		foto: async (formato = 'png') => {
 			await espera(700);
-			const opciones = formato === 'jpeg' ? { format: 'jpeg', quality: 90 } : { format: 'png' };
+			const opciones = formato === 'png' ? { format: 'png' } : { format: formato, quality: 90 };
 			return Buffer.from((await cdp('Page.captureScreenshot', opciones)).data, 'base64');
 		},
 		cerrar: async () => {

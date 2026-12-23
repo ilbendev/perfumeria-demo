@@ -88,39 +88,34 @@ const defs = (claro, medio, oscuro) => `${oro}${negro}
 
 const escena = ([, forma, nombre, tipo, f1, f2, claro, medio, oscuro]) => `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
 	<defs>${defs(claro, medio, oscuro)}
-	<radialGradient id="fondo" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="${f1}"/><stop offset="1" stop-color="${f2}"/></radialGradient></defs>
+	<radialGradient id="fondo" cx=".5" cy=".5" r=".62"><stop offset="0" stop-color="${medio}" stop-opacity=".75"/><stop offset=".55" stop-color="${oscuro}" stop-opacity=".45"/><stop offset="1" stop-color="#140f1b" stop-opacity="0"/></radialGradient></defs>
+	<rect width="1000" height="1000" fill="#140f1b"/>
 	<rect width="1000" height="1000" fill="url(#fondo)"/>
-	<path d="M-50 160L420 -50H600L-50 420Z" fill="#fff" opacity=".22"/>
-	<rect y="862" width="1000" height="138" fill="${oscuro}" opacity=".13"/>
-	<ellipse cx="520" cy="866" rx="290" ry="24" fill="#1a1020" opacity=".38" filter="url(#difuso)"/>
+	<rect y="862" width="1000" height="138" fill="#000" opacity=".28"/>
+	<path d="M0 862h1000" stroke="${claro}" stroke-opacity=".25"/>
+	<ellipse cx="520" cy="866" rx="290" ry="24" fill="#000" opacity=".7" filter="url(#difuso)"/>
 	${formas[forma](nombre, tipo)}
 </svg>`;
 
-// Portada: tres frascos sobre fondo oscuro, con hueco a la izquierda para el texto.
-const portada = () => {
-	const frasco = (sku, x, y, escala) => {
-		const p = productos.find((d) => d[0] === sku);
-		return `<svg x="${x}" y="${y}" width="${1000 * escala}" height="${1000 * escala}" viewBox="0 0 1000 1000" overflow="visible">
-			<defs>${defs(p[6], p[7], p[8])}</defs>
-			<ellipse cx="500" cy="866" rx="290" ry="26" fill="#000" opacity=".55" filter="url(#difuso)"/>${formas[p[1]](p[2], p[3])}</svg>`;
-	};
-	// Cada frasco va en su propio documento para que sus degradados no se mezclen.
-	const capa = (sku, x, y, lado) => `<img style="position:absolute;left:${x}px;top:${y}px;width:${lado}px" src="data:image/svg+xml;base64,${Buffer.from(
-		`<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}">${frasco(sku, 0, 0, lado / 1000)}</svg>`
-	).toString('base64')}">`;
-	return `<div style="position:relative;width:1600px;height:700px;overflow:hidden;background:radial-gradient(circle at 72% 35%,#6d3f66,#2b1f33 55%,#150f1c)">
-		${capa('BP-04', 640, 70, 560)}${capa('BP-02', 1090, 70, 560)}${capa('BP-01', 830, 20, 700)}</div>`;
-};
+// Frasco suelto con fondo transparente, para la portada y el selector de esencias.
+const recorte = ([, forma, nombre, tipo, , , claro, medio, oscuro]) => `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="50 60 900 900">
+	<defs>${defs(claro, medio, oscuro)}</defs>
+	<ellipse cx="500" cy="880" rx="250" ry="18" fill="#000" opacity=".45" filter="url(#difuso)"/>
+	${formas[forma](nombre, tipo)}
+</svg>`;
 
 const nav = await abrirNavegador();
-const pintar = async (html, ancho, alto, archivo) => {
-	await nav.tamano(ancho, alto);
+const pintar = async (html, lado, ruta, formato) => {
+	await nav.tamano(lado, lado);
 	await nav.cargar('data:text/html;charset=utf-8;base64,' + Buffer.from(`<meta charset="utf-8"><body style="margin:0">${html}`).toString('base64'));
-	writeFileSync(`${archivo === 'portada' ? 'wp-content/themes/perfumeria/img' : 'scripts/imagenes'}/${archivo}.jpg`, await nav.foto('jpeg'));
-	console.log('Imagen', archivo);
+	writeFileSync(ruta, await nav.foto(formato));
+	console.log('Imagen', ruta);
 };
 for (const p of productos) {
-	await pintar(escena(p), 1000, 1000, p[0].toLowerCase());
+	await pintar(escena(p), 1000, `scripts/imagenes/${p[0].toLowerCase()}.jpg`, 'jpeg');
 }
-await pintar(portada(), 1600, 700, 'portada');
+await nav.transparente();
+for (const p of productos.filter((d) => d[3].startsWith('EAU'))) {
+	await pintar(recorte(p), 900, `wp-content/themes/perfumeria/img/frasco-${p[0].toLowerCase()}.webp`, 'webp');
+}
 await nav.cerrar();

@@ -1,16 +1,18 @@
 /** Valida el formulario y envía el pedido sin recargar la página. */
 document.querySelectorAll('.pw-pedido').forEach((bloque) => {
 	const formulario = bloque.querySelector('.pw-formulario');
+	if (!formulario) {
+		return;
+	}
 	const resultado = bloque.querySelector('.pw-resultado');
 	const boton = formulario.querySelector('button[type="submit"]');
 	const telefono = formulario.elements.telefono;
 
-	const validarTelefono = () => {
+	telefono.addEventListener('input', () => {
 		const cifras = telefono.value.replace(/\D/g, '');
 		const valido = cifras.length >= 9 && cifras.length <= 15;
 		telefono.setCustomValidity(valido ? '' : 'Escribe un teléfono de al menos 9 cifras.');
-	};
-	telefono.addEventListener('input', validarTelefono);
+	});
 
 	const mostrar = (mensaje, enlace, error) => {
 		resultado.replaceChildren();
@@ -42,7 +44,8 @@ document.querySelectorAll('.pw-pedido').forEach((bloque) => {
 			const json = await respuesta.json();
 			mostrar(json.data.mensaje, json.data.enlace, !json.success);
 			if (json.success) {
-				formulario.reset();
+				bloque.querySelector('.pw-columnas').remove();
+				document.dispatchEvent(new CustomEvent('pw:carrito-cambiado'));
 			}
 		} catch {
 			mostrar('No se ha podido conectar. Inténtalo de nuevo.', '', true);

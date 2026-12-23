@@ -81,7 +81,7 @@ class PW_Admin {
 
 			<table class="wp-list-table widefat striped">
 				<thead>
-					<tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Producto</th><th>Total</th><th>Observaciones</th><th>Estado</th></tr>
+					<tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Productos</th><th>Total</th><th>Observaciones</th><th>Estado</th></tr>
 				</thead>
 				<tbody>
 				<?php if ( ! $filas ) : ?>
@@ -96,7 +96,11 @@ class PW_Admin {
 							<?php echo esc_html( $fila->nombre ); ?><br>
 							<a href="<?php echo esc_url( PW_Pedidos::enlace_whatsapp( $fila->telefono, $mensaje ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( '+' . $fila->telefono ); ?></a>
 						</td>
-						<td><?php echo esc_html( $fila->cantidad . ' x ' . $fila->producto ); ?></td>
+						<td>
+							<?php foreach ( PW_Pedidos::lineas( $fila->id ) as $linea ) : ?>
+								<?php echo esc_html( $linea->cantidad . ' x ' . $linea->producto ); ?><br>
+							<?php endforeach; ?>
+						</td>
 						<td><?php echo esc_html( number_format_i18n( (float) $fila->total, 2 ) . ' €' ); ?></td>
 						<td><?php echo nl2br( esc_html( $fila->notas ) ); ?></td>
 						<td>

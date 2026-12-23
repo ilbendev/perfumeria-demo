@@ -8,6 +8,7 @@ const env = Object.fromEntries(
 const base = `http://localhost:${env.WP_PORT}`;
 const nav = await abrirNavegador();
 const { js, tamano } = nav;
+await nav.sinMovimiento();
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const ir = (ruta) => nav.cargar(base + ruta, 3000);
 const foto = async (nombre, ancho = 1280, alto = 900) => {
@@ -19,25 +20,21 @@ const foto = async (nombre, ancho = 1280, alto = 900) => {
 
 await tamano(1280, 900);
 await ir('/');
-await foto('portada', 1280, 1100);
+await foto('portada', 1280, 900);
+await foto('esencia', 1280, 3200);
+await tamano(1280, 900);
 await ir('/tienda/');
-await foto('tienda', 1280, 1100);
+await foto('tienda', 1280, 1200);
 await tamano(390, 844);
 await ir('/');
 await foto('movil', 390, 844);
 await tamano(1280, 900);
-await ir('/pedido/');
-await js(`(() => {
-	const f = document.querySelector('.pw-formulario');
-	f.elements.nombre.value = 'Lucía Ejemplo';
-	f.elements.telefono.value = '600000000';
-	f.elements.producto_id.selectedIndex = 1;
-	f.elements.privacidad.checked = true;
-	f.requestSubmit();
-})()`);
+await ir('/producto/salitre-dorado-50-ml/');
+await js(`document.querySelector('[data-compra] button').click()`);
 await espera(3000);
-await js(`window.scrollTo(0, document.querySelector('.pw-pedido').offsetTop)`);
-await foto('pedido');
+await foto('carrito');
+await ir('/pedido/');
+await foto('pedido', 1280, 1000);
 
 await ir('/wp-login.php');
 await js(`(() => {

@@ -9,42 +9,50 @@ FALLOS=0
 
 sql() { docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -N -uwordpress wordpress' <<<"$1"; }
 comprobar() { if eval "$2"; then echo "OK    $1"; else echo "FALLO $1"; FALLOS=$((FALLOS+1)); fi; }
-limpiar() { sql "DELETE FROM wp_pw_pedidos WHERE nombre LIKE 'PRUEBA%';"; rm -rf "$TMP"; }
+limpiar() { sql "DELETE l FROM wp_pw_pedido_lineas l JOIN wp_pw_pedidos p ON p.id=l.pedido_id WHERE p.nombre LIKE 'PRUEBA%'; DELETE FROM wp_pw_pedidos WHERE nombre LIKE 'PRUEBA%';"; rm -rf "$TMP"; }
 trap limpiar EXIT
 
-PAGINA=$(curl -s "$BASE/pedido/")
-NONCE=$(grep -o 'name="pw_nonce" value="[a-f0-9]*"' <<<"$PAGINA" | grep -o '[a-f0-9]*"$' | tr -d '"')
-PRODUCTO=$(grep -o '<option value="[0-9][0-9]*"' <<<"$PAGINA" | head -1 | tr -dc '0-9')
-comprobar "el formulario se muestra" '[ -n "$NONCE" ] && [ -n "$PRODUCTO" ]'
+J="$TMP/cliente"
+AJAX="$BASE/wp-admin/admin-ajax.php"
+PORTADA=$(curl -s -c "$J" -b "$J" "$BASE/")
+NC=$(grep -o 'var perfumeria = {[^}]*}' <<<"$PORTADA" | grep -o '"nonce":"[a-f0-9]*"' | cut -d'"' -f4)
+IDS=($(grep -o 'data-anadir="[0-9]*"' <<<"$PORTADA" | tr -dc '0-9\n' | awk '!v[$0]++' | head -2))
+comprobar "la tienda usa el tema propio" 'grep -q "wp-content/themes/perfumeria/" <<<"$PORTADA"'
+comprobar "la portada ofrece añadir al carrito" '[ -n "$NC" ] && [ "${#IDS[@]}" = 2 ]'
 
-comprobar "la tienda usa el tema propio" 'grep -q "wp-content/themes/perfumeria/" <<<"$PAGINA"'
+carrito() { curl -s -o "$TMP/r" -w '%{http_code}' -c "$J" -b "$J" "$AJAX" -d action=pw_carrito "$@"; }
+C=$(carrito -d operacion=anadir -d nonce=malo -d producto_id=${IDS[0]}); comprobar "carrito: nonce falso rechazado" '[ "$C" = 403 ]'
+C=$(carrito -d operacion=anadir -d nonce=$NC -d producto_id=${IDS[0]} -d cantidad=999); comprobar "carrito: cantidad excesiva rechazada" '[ "$C" = 400 ]'
 
-enviar() { # nonce nombre telefono cantidad
-	curl -s -o "$TMP/r" -w '%{http_code}' "$BASE/wp-admin/admin-ajax.php" \
-		--data-urlencode action=pw_pedido --data-urlencode "pw_nonce=$1" --data-urlencode "nombre=$2" \
-		--data-urlencode "telefono=$3" --data-urlencode "producto_id=$PRODUCTO" \
-		--data-urlencode "cantidad=$4" --data-urlencode privacidad=1
+pedido_nuevo() { # nombre telefono [nonce]
+	curl -s -o "$TMP/r" -w '%{http_code}' -c "$J" -b "$J" "$AJAX" --data-urlencode action=pw_pedido \
+		--data-urlencode "pw_nonce=${3:-$NONCE}" --data-urlencode "nombre=$1" --data-urlencode "telefono=$2" --data-urlencode privacidad=1
 }
+llenar() { carrito -d operacion=anadir -d nonce=$NC -d producto_id=${IDS[0]} -d cantidad=2 >/dev/null; carrito -d operacion=anadir -d nonce=$NC -d producto_id=${IDS[1]} -d cantidad=1 >/dev/null; }
+leer_nonce() { PAGINA=$(curl -s -c "$J" -b "$J" "$BASE/pedido/"); NONCE=$(grep -o 'name="pw_nonce" value="[a-f0-9]*"' <<<"$PAGINA" | grep -o '[a-f0-9]*"$' | tr -d '"'); }
 
-C=$(enviar "$NONCE" "PRUEBA Ana" "600 111 222" 2)
+llenar; leer_nonce
+comprobar "el formulario resume el carrito" '[ -n "$NONCE" ] && grep -q "pw-resumen" <<<"$PAGINA"'
+C=$(pedido_nuevo "PRUEBA nonce" 600111222 malo); comprobar "nonce falso rechazado" '[ "$C" = 403 ]'
+C=$(pedido_nuevo "PRUEBA tel" 12); comprobar "teléfono inválido rechazado" '[ "$C" = 400 ]'
+C=$(pedido_nuevo "PRUEBA Ana" "600 111 222")
 comprobar "pedido válido aceptado" '[ "$C" = 200 ] && grep -q "wa.me" "$TMP/r"'
-comprobar "fila guardada como pendiente" '[ "$(sql "SELECT CONCAT(telefono, \" \", cantidad, \" \", estado) FROM wp_pw_pedidos WHERE nombre=\"PRUEBA Ana\";")" = "34600111222 2 pendiente" ]'
-C=$(enviar malo "PRUEBA nonce" 600111222 1); comprobar "nonce falso rechazado" '[ "$C" = 403 ]'
-C=$(enviar "$NONCE" "PRUEBA tel" 12 1);      comprobar "teléfono inválido rechazado" '[ "$C" = 400 ]'
-C=$(enviar "$NONCE" "PRUEBA cant" 600111222 999); comprobar "cantidad excesiva rechazada" '[ "$C" = 400 ]'
-C=$(enviar "$NONCE" "PRUEBA <script>alert(1)</script>" 600111222 1)
-comprobar "las etiquetas se eliminan al guardar" '[ "$(sql "SELECT COUNT(*) FROM wp_pw_pedidos WHERE nombre LIKE \"%<script>%\";")" = 0 ]'
+ID=$(sql "SELECT id FROM wp_pw_pedidos WHERE nombre='PRUEBA Ana';")
+comprobar "se guardan las dos líneas" '[ "$(sql "SELECT CONCAT(COUNT(*), \" \", SUM(cantidad)) FROM wp_pw_pedido_lineas WHERE pedido_id=$ID;")" = "2 3" ]'
+comprobar "el total coincide con las líneas" '[ "$(sql "SELECT total = (SELECT SUM(precio*cantidad) FROM wp_pw_pedido_lineas WHERE pedido_id=$ID) FROM wp_pw_pedidos WHERE id=$ID;")" = 1 ]'
+C=$(pedido_nuevo "PRUEBA vacio" 600111222); comprobar "el carrito se vacía y no admite pedidos vacíos" '[ "$C" = 400 ] && grep -q "vac" "$TMP/r"'
+llenar; C=$(pedido_nuevo "PRUEBA <script>alert(1)</script>" 600111222)
+comprobar "las etiquetas se eliminan al guardar" '[ "$C" = 200 ] && [ "$(sql "SELECT COUNT(*) FROM wp_pw_pedidos WHERE nombre LIKE \"%<script>%\";")" = 0 ]'
 
-# Camino sin JavaScript: envío normal y redirección de vuelta al formulario.
-FINAL=$(curl -s -L "$BASE/wp-admin/admin-post.php" --data-urlencode action=pw_pedido --data-urlencode "pw_nonce=$NONCE" \
-	-d _wp_http_referer=%2Fpedido%2F --data-urlencode "nombre=PRUEBA sinjs" --data-urlencode telefono=600111222 \
-	--data-urlencode "producto_id=$PRODUCTO" --data-urlencode cantidad=1 --data-urlencode privacidad=1)
+# Camino sin JavaScript: enlace para añadir y envío normal del formulario.
+curl -s -o /dev/null -c "$J" -b "$J" "$BASE/carrito/?add-to-cart=${IDS[0]}"; leer_nonce
+FINAL=$(curl -s -c "$J" -b "$J" "$BASE/pedido/" -d action=pw_pedido -d "pw_nonce=$NONCE" -d "nombre=PRUEBA+sinjs" -d telefono=600111222 -d privacidad=1)
 comprobar "pedido sin JavaScript" 'grep -q "href=\"https://wa.me/" <<<"$FINAL"'
-comprobar "la tienda tiene su meta descripción" 'curl -s "$BASE/tienda/" | grep -q "name=\"description\" content=\"Perfumes, cosmética y regalos disponibles"'
+TIENDA=$(curl -s "$BASE/tienda/")
+comprobar "la tienda tiene su meta descripción" 'grep -q "name=\"description\" content=\"Perfumes, cosmética y regalos disponibles" <<<"$TIENDA"'
 
 # Se fuerza HTML en la base de datos para comprobar que el panel lo escapa.
-sql "UPDATE wp_pw_pedidos SET notas='<script>alert(2)</script>' WHERE nombre='PRUEBA Ana';"
-ID=$(sql "SELECT id FROM wp_pw_pedidos WHERE nombre='PRUEBA Ana';")
+sql "UPDATE wp_pw_pedidos SET notas='<script>alert(2)</script>' WHERE id=$ID;"
 
 curl -s -o /dev/null -c "$TMP/c" -b "wordpress_test_cookie=WP+Cookie+check" "$BASE/wp-login.php" \
 	--data-urlencode "log=$WP_ADMIN_USER" --data-urlencode "pwd=$WP_ADMIN_PASSWORD" --data-urlencode testcookie=1
